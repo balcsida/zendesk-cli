@@ -11,6 +11,10 @@ the GitHub Release body, so every release PR must add one. Unreleased work goes 
 
 ## [Unreleased]
 
+### Security
+
+- Refuse a subdomain that is not a single DNS label, whether it comes from `--subdomain`, `ZENDESK_SUBDOMAIN`, a profile or a stored credential, with `CONFIG` (exit 10) before any request is built. A value such as `evil.example/x?` used to send the token to that host. `config set` now runs, like `config edit` and `config validate`, when the config file does not resolve, so a bad subdomain can be fixed with it.
+
 ## [0.1.2] - 2026-10-06
 
 ### Fixed

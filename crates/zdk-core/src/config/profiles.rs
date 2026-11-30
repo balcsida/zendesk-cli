@@ -355,10 +355,9 @@ pub fn validate(cfg: &ConfigFile) -> Vec<String> {
         let grant = p.grant_type.unwrap_or(cfg.auth.method);
         match &p.subdomain {
             None => warnings.push(format!("profiles.{name}.subdomain is missing")),
-            Some(s)
-                if !s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || s.is_empty() =>
-            {
-                warnings.push(format!("profiles.{name}.subdomain = \"{s}\" should be just the subdomain (e.g. \"acme\"), not a URL"));
+            // Trimmed like `Settings::resolve`, so this warns exactly when resolution fails.
+            Some(s) if super::subdomain_url(s.trim()).is_err() => {
+                warnings.push(format!("profiles.{name}.subdomain = \"{s}\" should be just the subdomain, like \"acme\" for acme.zendesk.com"));
             }
             Some(_) => {}
         }
