@@ -365,12 +365,21 @@ pub fn subdomain_url(subdomain: &str) -> Result<Url> {
         && subdomain
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    if !valid {
-        return Err(ZdkError::Config(format!(
+    let not_a_subdomain = || {
+        ZdkError::Config(format!(
             "subdomain '{subdomain}' is not a Zendesk subdomain: use just the 'acme' of acme.zendesk.com (letters, digits and inner hyphens), or --base-url for another host"
-        )));
+        ))
+    };
+    if !valid {
+        return Err(not_a_subdomain());
     }
-    parse_base_url(&format!("https://{subdomain}.zendesk.com"), "subdomain")
+    let url = parse_base_url(&format!("https://{subdomain}.zendesk.com"), "subdomain")?;
+    // Defence in depth: whatever the label check allowed, the token only goes to this host.
+    let expected = format!("{}.zendesk.com", subdomain.to_ascii_lowercase());
+    if url.host_str() != Some(expected.as_str()) || url.port().is_some() {
+        return Err(not_a_subdomain());
+    }
+    Ok(url)
 }
 
 fn parse_base_url(raw: &str, source: &str) -> Result<Url> {

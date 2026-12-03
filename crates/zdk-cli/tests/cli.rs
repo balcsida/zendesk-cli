@@ -744,6 +744,52 @@ fn a_subdomain_that_is_not_a_single_label_is_refused_before_any_request() {
         );
     }
 
+    // The commands that write a subdomain refuse a bad one instead of saving it.
+    let refused = |args: &[&str]| {
+        let out = h
+            .zdk()
+            .args(args)
+            .args(["-o", "json"])
+            .assert()
+            .code(10)
+            .get_output()
+            .clone();
+        assert_eq!(
+            stderr_error(&out.stderr)["error"]["code"],
+            "CONFIG",
+            "{args:?}"
+        );
+    };
+    refused(&[
+        "config",
+        "init",
+        "--non-interactive",
+        "--subdomain",
+        "acme.zendesk.com",
+        "--client-id",
+        "zdk",
+    ]);
+    assert!(!h.config_path().exists(), "init wrote nothing");
+    let good = "[profiles.default]\nsubdomain = \"acme\"\n";
+    h.write_config(good);
+    refused(&[
+        "config",
+        "profiles",
+        "add",
+        "evil",
+        "--subdomain",
+        "evil.example/x?",
+        "--client-id",
+        "zdk",
+    ]);
+    refused(&[
+        "config",
+        "set",
+        "profiles.default.subdomain",
+        "evil.example#",
+    ]);
+    assert_eq!(h.read_config(), good, "the file is unchanged");
+
     // A bad subdomain in the file leaves `config validate` and `config set` able to fix it.
     h.write_config("[profiles.default]\nsubdomain = \"acme.zendesk.com\"\n");
     let zdk = || {
